@@ -1,0 +1,205 @@
+Full length article
+Knowledge graph enhanced retrieval-augmented generation for failure mode 
+and effects analysis
+Lukas Bahra,c
+,∗, Christoph Wehnerb
+Rüdiger Daubd,e
+, Judith Wewerkac
+a TUM School of Engineering and Design, Technical University of Munich, Germany
+b Cognitive Systems Group, University of Bamberg, Germany
+c Digitization Department for Battery Production, BMW Group, Germany
+d Institute for Machine Tools and Industrial Management, Technical University of Munich, Germany
+e Fraunhofer Institute for Casting Composite and Processing Technology IGCV, Fraunhofer, Germany
+, José Bittencourtc, Ute Schmidb
+, 
+A R T I C L E  I N F O
+Keywords:
+FMEA
+Risk assessment
+Knowledge graph
+Retrieval-augmented generation
+Large language models
+A B S T R A C T
+Failure mode and effects analysis (FMEA) is an essential tool for mitigating potential failures, particularly 
+during the ramp-up phases of new products. However, its effectiveness is often limited by the reasoning 
+capabilities of the FMEA tools, which are usually tabular structured. Meanwhile, large language models (LLMs) 
+offer novel prospects for advanced natural language processing tasks. However, LLMs face challenges in tasks 
+that require factual knowledge, a gap that retrieval-augmented generation (RAG) approaches aim to fill. RAG 
+retrieves information from a non-parametric data store and uses a language model to generate responses. 
+Building on this concept, we propose to enhance the non-parametric data store with a knowledge graph (KG). 
+By integrating a KG into the RAG framework, we aim to leverage analytical and semantic question-answering 
+capabilities for FMEA data. This paper contributes by presenting set-theoretic standardization and a schema 
+for FMEA data, an algorithm for creating vector embeddings from the FMEA-KG, and a KG-enhanced RAG 
+framework. Our approach is validated through a user experience design study, and we measure the precision 
+and performance of the context retrieval recall.
+1. Introduction
+A global and close-to-simultaneous start of production for a new 
+product challenges multiple and interdisciplinary teams along the verti
+cal and horizontal value chain. Quality assurance teams are particularly 
+concerned during the start of production with poorly controlled pro
+cesses [1]. Furthermore, processes are often complex, and cause-and
+effect relationships are difficult to identify, for example, due to various 
+operations, coordination, or communication barriers in a global pro
+duction network [2,3]. For this reason, experience gained in pre-series 
+with regard to possible problems during the ramp-up and operation of 
+production systems must be transferred to the series plants in a global 
+production network using user-centered approaches [4].
+Failure mode and effects analysis (FMEA) is one tool to avoid 
+potential failures during a ramp-up phase. FMEA is a risk analysis 
+tool that focuses on systematically identifying failures and preventing 
+defects, for example, in the process chain or the product’s design [5,
+6]. Typically, many stakeholders are involved in complex products, 
+leading to different and incoherent FMEA approaches that make it 
+∗ Corresponding author.
+E-mail address: lukas.bahr@tum.de (L. Bahr).
+https://doi.org/10.1016/j.jii.2025.100807
+difficult to reason over the FMEA analysis between the different de
+velopment units [7]. Furthermore, FMEA documents become quickly 
+inextricable as actors maintain inconsistent data entries, leading to 
+documentation that is difficult to evaluate with unclear completeness 
+and integrity [8]. Lastly, FMEA results are usually tabular structured 
+and lack reasoning capabilities, such as finding generalizations in error 
+patterns, summarizing, or analytic guidance for error prevention.
+Recent advances in large language models (LLMs) enable fine-tuning 
+of custom data sets. This can be used for information retrieval and 
+interactions with facts of the FMEA. LLMs are commonly trained on 
+large amounts of text and show great potential, among others, in tasks 
+such as language comprehension or answering questions [9]. However, 
+LLMs often fail when factual knowledge is required [10]. Designing 
+LLMs for tasks that require factual knowledge remains an open research 
+question. In [11], the authors show that retrieval-augmented genera
+tion (RAG) outperforms language models for question-answering (QA) 
+tasks that require factual precision. The RAG architecture stores the 
+information in a non-parametric store and utilizes a language model to 
+Received 27 August 2024; Received in revised form 17 February 2025; Accepted 20 February 2025
+Available online 6 March 2025 
+2452-414X/© 2025 The Authors. Published by Elsevier Inc. This is an open access article under the CC BY license ( http://creativecommons.org/licenses/by/4.0/ ). 
+L. Bahr et al.
+Journal of Industrial Information Integration 45 (2025) 100807 
+generate the answer. A non-parametric store is a flexible and schema
+less database solution for storing and retrieving data. However, current 
+RAG approaches face difficulties extracting analytical data due to the 
+loss of symbolic meaning attached to numerical values. This limits 
+drawing conclusions from the numerical information of the FMEA. For 
+example, ‘‘What failure cause has the highest risk priority number for the 
+process step X?’’ cannot be correctly inferred from the non-parametric 
+data store.
+One possible solution is to embed the non-parametric data stored 
+in a knowledge graph (KG). KGs store symbolic facts by representing 
+data as nodes and relations in a directed, labeled multi-graph [12]. 
+The symbolic structure of the KG contextualizes the data and allows 
+interpretable reasoners to derive novel insights from the data [13]. 
+Prominent tools such as search engines (Google, Bing, etc.) or query 
+answering services (Apple Siri, Amazon Alexa, etc.) have recognized 
+the benefits of semantic technologies [14,15].
+This paper contributes by integrating KGs within a RAG framework 
+for user-friendly and analytic QA on FMEA data. This paper formalizes 
+a set-theoretic standardization of the FMEA, enabling any FMEA to 
+be mapped into a KG, regardless of the tools used for the FMEA’s 
+creation or storage. To transpose this set-theoretic standardization into 
+a KG, the paper proposes a schema for any FMEA. Subsequently, the 
+paper suggests an algorithm for traversing the FMEA-KG to create 
+vector embeddings. Finally, the paper demonstrates how to integrate 
+the non-parametric data store into a KG, resulting in a KG-enhanced 
+RAG (KG-RAG) framework. The KG-RAG framework enables retrieving 
+human-understandable information while allowing analytical capabil
+ities through the KG graph query. A user experience design study 
+provides information on the effectiveness of the approach. We further 
+measure the performance of context recall and precision.
+2. Related work
+The following briefly introduces the influential work on FMEA, 
+KG, LLM, and RAG relevant to this paper. The methods defined in 
+ISO/IEC 31010 [5] dominate the risk assessment in manufacturing, 
+inter alia: the five whys method [16], fault tree analysis [17], and 
+failure mode and effect analysis (FMEA) [6,18]. FMEA is a systematic 
+methodology to analyze potential failure modes within a system to 
+classify the severity and likelihood of failures [19]. This structured 
+approach aims to identify, prioritize, and mitigate risks associated with 
+system failures [20].
+However, challenges arise when dealing with convoluted systems, 
+such as in manufacturing [21]. In particular, incoherent FMEA ap
+proaches remain due to the intersection between different domains [7], 
+difficulties in identifying and managing errors [22], and large and 
+poorly structured FMEA documents [8]. Some methods aim to facili
+tate the accessibility of FMEA documents, such as integrating FMEA 
+with quality function deployment [23]. Recent research has integrated 
+game theory into FMEA to improve prioritization methods during its 
+establishment. The approach in [24] employs a zero-sum game strategy 
+to rank failure modes and dynamically refine risk assessments. The best
+worst method utilizes Pythagorean fuzzy uncertain linguistic variables 
+and Nash equilibrium principles [25].
+Instead of storing the FMEA data in a classical relational (or non
+relational) database, KGs offer versatile access to information. KGs 
+are a way to store and retrieve facts [12], making them a crucial 
+technology to answer questions based on factual knowledge [11]. Novel 
+KG tools allow for the storage of vector embeddings [26]. In [27], 
+KGs are initially conceived as semantic networks and have diverse 
+applications, including ventures into human language through projects 
+such as WordNet [28]. Subsequently, a multitude of private companies 
+and academic institutions have embraced KGs for a wide array of 
+applications [12], such as DBpedia [29], Freebase [30], or Google 
+KG [31]. The default method of interacting with formalized knowledge 
+in KGs is a structured query language (e.g., Cypher, SPARQL) [12,32], 
+which requires domain knowledge of the KG schema for effective data 
+extraction, making interactions cumbersome for non-domain experts.
+Advances in LLMs allow for fine-tuning custom data sets, enabling 
+a retrieval approach for FMEA observations. The LLM’s transformer 
+architecture enables training with its self-attention mechanism for mul
+tiple sequences that simplify, for example, the optimization process and 
+minimize the risk of vanishing gradients [9,33]. LLMs are trained on 
+large amounts of data and tackle various tasks in the field of natural 
+language processing (NLP), such as language comprehension or QA, 
+and have also found adoption in the manufacturing domain [9,34]. 
+These models have shown significant advantages over non-transformer 
+architectures, such as recurrent neural networks (RNNs) and long short
+term memory (LSTM) networks, in terms of scalability, improved con
+textual embeddings, and overall performance [33]. OpenAI’s GPT (Gen
+erative pre-trained transformer) models, such as GPT-4 [35], are note
+worthy for their application of large language models (LLMs) in di
+alogues, providing human-like conversational capabilities [36]. How
+ever, LLMs struggle in tasks requiring factual knowledge, making LLMs 
+unreliable in expert domains critical to manufacturing [10]. Further
+more, LLMs tend to hallucinate, leading to misinformation and making 
+them unreliable in tasks where accurate knowledge recall is crucial [37,
+38]. Additionally, LLMs are a black-box architecture that results in a 
+lack of interpretability and complicates understanding the reasoning of 
+the model [39,40].
+Rather than fine-tuning a black-box model on FMEA data, LLMs 
+allow retrieving vector embedding of its input, permitting architectures 
+for better explainable methods such as RAG [41]. RAG approaches 
+save information chunks as vector embeddings in a non-parametric 
+store and utilize natural language generation methods to generate the 
+answer from the store [42]. This approach allows for the composi
+tion of responses that minimize hallucinations, making the responses 
+of chat-based LLMs more fact-based. However, since the information 
+is represented as a vector, the literal and symbolic meaning of the 
+numerical values is lost, which remains a challenge for the current 
+RAG approaches [43]. For example, retrieving the highest-risk priority 
+number of the FMEA likely outputs the wrong information, as the 
+symbolic meaning of the number is embedded in a vector.
+Vector embeddings represent the strings in a high-dimensional vec
+tor space. In [44], the authors initially propose embedding words 
+into a meaningful representation by taking advantage of the vector 
+dimensionalities. Novel advanced methods, such as BERT [45], adopt 
+transformer-based self-supervised language models, resulting in richer 
+representations of the language structure. In [35,46], it is shown that 
+pre-training on a sufficiently large batch size can lead to high-quality 
+vector representations.
+3. QA for FMEA
+In this paper, we introduce the KG-enhanced RAG (KG-RAG) frame
+work for analytical and semantic QA on FMEA data. Unlike fine
+tuning an LLM, the KG-RAG framework allows dynamic data updating 
+without relearning and basic numerical analytics, like identifying the 
+failure mode with the highest risk priority number. In Section 3.1, 
+we formalize FMEA set-theoretically, enabling transposition into the 
+FMEA knowledge graph described in Section 3.2. We also outline an 
+algorithm for computing vector embeddings from the FMEA-KG. In 
+Section 3.3, we introduce the KG-RAG framework, which retrieves the 
+FMEA context through vector search, enhanced with KG graph queries, 
+for customized user query results.
+3.1. Set-theoretic formalization of FMEA
+In the context of manufacturing systems, any FMEA can be formally 
+defined using a set-theoretic framework. An FMEA consists of a set 𝐹
+where each element represents a distinct failure mode [47]. A failure 
+mode is the specific manner in which a process, product, or system 
+could potentially fail to perform its intended function. Formally, 
